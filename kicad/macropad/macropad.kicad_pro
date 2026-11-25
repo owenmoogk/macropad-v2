@@ -449,9 +449,9 @@
       "endpoint_off_grid": "warning",
       "extra_units": "error",
       "field_name_whitespace": "warning",
-      "footprint_filter": "ignore",
+      "footprint_filter": "warning",
       "footprint_link_issues": "warning",
-      "four_way_junction": "ignore",
+      "four_way_junction": "warning",
       "ground_pin_not_ground": "warning",
       "hier_label_mismatch": "error",
       "isolated_pin_label": "warning",
@@ -476,8 +476,8 @@
       "similar_label_and_power": "warning",
       "similar_labels": "warning",
       "similar_power": "warning",
-      "simulation_model_issue": "ignore",
-      "single_global_label": "ignore",
+      "simulation_model_issue": "warning",
+      "single_global_label": "warning",
       "stacked_pin_name": "warning",
       "unannotated": "error",
       "unconnected_wire_endpoint": "warning",
@@ -539,7 +539,7 @@
     "annotate_start_num": 0,
     "annotation": {
       "method": 0,
-      "sort_order": 0
+      "sort_order": 1
     },
     "bom_export_filename": "${PROJECTNAME}.csv",
     "bom_fmt_presets": [],
@@ -630,7 +630,7 @@
       "dashed_lines_dash_length_ratio": 12.0,
       "dashed_lines_gap_length_ratio": 3.0,
       "default_line_thickness": 6.0,
-      "default_text_size": 25.0,
+      "default_text_size": 50.0,
       "field_names": [],
       "hop_over_size_choice": 0,
       "intersheets_ref_own_page": false,
@@ -665,7 +665,7 @@
         "uuid": "7f239de2-48a8-4a02-98fc-fb3d33bb3ba0"
       }
     ],
-    "used_designators": "#PWR1-24,D4,R1-4,R10-11,S1,U1,U4,X1",
+    "used_designators": "#FLG1-2,#PWR1-106,C1-4,C7-9,C19-40,D1-2,D4-14,R1-5,R9-11,S1,SW1-14,U1,U4,X1",
     "variants": []
   },
   "sheets": [
@@ -676,6 +676,10 @@
     [
       "8eb6fbe4-89a1-4978-8d53-e2d4235cff03",
       "Inputs"
+    ],
+    [
+      "04b5b711-ca09-4f49-97ba-c9e7fc5cb3e9",
+      "LEDs"
     ]
   ],
   "text_variables": {},
