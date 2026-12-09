@@ -70,12 +70,7 @@
         }
       },
       "diff_pair_dimensions": [],
-      "drc_exclusions": [
-        [
-          "starved_thermal|35500000|-62500000|1f55355d-20d4-417d-a701-6eb8eb0e77e1|1528ba08-11a4-4907-91c7-4ad2b8790ff8|F.Cu",
-          ""
-        ]
-      ],
+      "drc_exclusions": [],
       "meta": {
         "version": 2
       },
@@ -691,9 +686,9 @@
     "last_paths": {
       "idf": "",
       "netlist": "",
-      "plot": "production",
+      "plot": "",
       "specctra_dsn": "",
-      "step": "macropad.step",
+      "step": "../cad/new-pcb.step",
       "vrml": ""
     },
     "page_layout_descr_file": "${KIPRJMOD}/empty.kicad_wks"
@@ -816,7 +811,7 @@
     "meta": {
       "version": 1
     },
-    "page_layout_descr_file": "",
+    "page_layout_descr_file": "kicad-embed://no_title_block.kicad_wks",
     "plot_directory": "",
     "reuse_designators": true,
     "subpart_first_id": 65,
@@ -828,7 +823,7 @@
         "uuid": "7f239de2-48a8-4a02-98fc-fb3d33bb3ba0"
       }
     ],
-    "used_designators": "#FLG1-2,#PWR1-106,C1-4,C7-9,C19-40,D1-2,D4-14,LED1-12,Q1,R1-6,R9-24,S1,SW1-26,U1,U4,X1",
+    "used_designators": "#FLG1-2,#PWR1-106,C1-4,C7-9,C19-40,D1-2,D4-14,H1,LED1-12,Q1,R1-6,R9-24,S1,SW1-26,U1,U4,X1",
     "variants": []
   },
   "sheets": [

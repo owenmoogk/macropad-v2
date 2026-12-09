@@ -1,0 +1,17 @@
+{
+  "jobs": [],
+  "meta": {
+    "version": 1
+  },
+  "outputs": [
+    {
+      "description": "",
+      "id": "c8890e15-c9a5-46d7-ab4e-9193c248953d",
+      "only": [],
+      "settings": {
+        "output_path": "output"
+      },
+      "type": "folder"
+    }
+  ]
+}

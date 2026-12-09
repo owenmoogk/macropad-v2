@@ -7134,6 +7134,17 @@
 				)
 			)
 		)
+		(property "Rotation Offset" "180"
+			(at 180.34 132.08 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "02fd6ce9-0dbe-447a-a385-1e7e435df2f4")
 		)
