@@ -14,7 +14,6 @@ import microcontroller
 import pwmio
 
 import build_info
-import keymap
 
 from kmk.keys import KC
 from kmk.kmk_keyboard import KMKKeyboard
@@ -23,6 +22,11 @@ from kmk.modules.encoder import EncoderHandler
 from kmk.extensions.media_keys import MediaKeys
 
 print("macropad-v2 variant=%s build=%s" % (build_info.VARIANT, build_info.BUILD))
+
+# MediaKeys() is what defines KC.MUTE, KC.VOLU, KC.MPLY, KC.BRIU, ... Any
+# lookup before this silently returns KC.NO, so keymap must be imported after.
+media_keys = MediaKeys()
+import keymap  # noqa: E402
 
 P = microcontroller.pin
 
@@ -33,7 +37,7 @@ key_leds = pwmio.PWMOut(P.GPIO25, frequency=1000,
 
 # ---- Keyboard ----------------------------------------------------------------
 keyboard = KMKKeyboard()
-keyboard.extensions.append(MediaKeys())
+keyboard.extensions.append(media_keys)
 
 # One pin per key. List order = key index = order of entries in keymap.KEYS.
 keyboard.matrix = KeysScanner(
