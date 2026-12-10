@@ -37,15 +37,24 @@ Plug the board in. Holding BOOT isn't needed:
 - **Board already running this firmware:** the script reboots it into the
   bootloader over USB serial, then flashes it.
 
-Then it checks that every file on `CIRCUITPY` matches the build and that
-`code.py` starts and reports the expected variant and build. It prints
-`PASS` or `FAIL`. Flashing takes about 25 s.
+Then it checks that every file on `CIRCUITPY` matches the build, that the
+drive is hidden on a normal boot, and that `code.py` starts and reports the
+expected variant and build. It prints `PASS` or `FAIL`. Flashing takes about
+35 s.
 
 **Without the script:** hold BOOT, plug in, and drag the `.uf2` onto
 `RPI-RP2`. That's the same result, minus the verification.
 
 Flashing **replaces everything on CIRCUITPY**. Make changes in this repo, not
 on the drive.
+
+## The CIRCUITPY drive is hidden
+
+`src/boot.py` turns the `CIRCUITPY` USB drive off, so plugging the macropad in
+shows only a keyboard. To get the drive back for one session, **hold the left
+knob (ENC1) down while plugging the board in**. `flash.py` doesn't need this:
+it asks the board over USB serial to show the drive for one boot when it
+verifies or runs `--pull`. The USB serial port is always on.
 
 ## Changing keybinds / adding variants
 
@@ -62,16 +71,16 @@ Any file in a variant folder overrides or adds to `src/`. For example, a variant
 can have its own `code.py` or extra modules. Key names are listed in the
 [KMK keycodes docs](https://github.com/KMKfw/kmk_firmware/blob/main/docs/en/keycodes.md).
 
-**Quick experiments without rebuilding:** edit `keymap.py` directly on the
-`CIRCUITPY` drive. It reloads on save. When you're happy with it, pull the
+**Quick experiments without rebuilding:** plug the board in holding the left
+knob, then edit `keymap.py` directly on the `CIRCUITPY` drive. It reloads on save. When you're happy with it, pull the
 change back into the repo, because the next flash overwrites the drive:
 
 ```powershell
 .\.venv\Scripts\python.exe tools\flash.py --pull
 ```
 
-This copies every file that differs from the repo into the board's variant
-folder (`variants/<variant>/`; the variant is read from the board). A changed
+This shows the drive if it's hidden (no knob needed), then copies every file
+that differs from the repo into the board's variant folder (`variants/<variant>/`; the variant is read from the board). A changed
 `code.py` becomes a variant-specific override, so other variants keep using
 `src/code.py`. Review the result with `git diff`.
 

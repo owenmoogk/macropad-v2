@@ -12,7 +12,10 @@ A board is accepted in either state:
   - already running CircuitPython: rebooted into the bootloader over USB serial
 
 After flashing it checks that every file on CIRCUITPY matches the build
-manifest and that code.py starts and reports the expected variant and build.
+manifest, that the drive is hidden on a normal boot (src/boot.py), and that
+code.py starts and reports the expected variant and build. CIRCUITPY is hidden
+by boot.py, so this script reboots the board with it shown for one boot
+whenever it needs the drive.
 Build first with:  python tools/build.py
 """
 
@@ -85,20 +88,73 @@ def any_board_port():
     return None
 
 
+def enter_repl(s):
+    """Stop code.py and reach the >>> prompt."""
+    seen = b""
+    for _ in range(20):
+        s.write(b"\x03")
+        time.sleep(0.3)
+        s.write(b"\r\n")                       # leaves the "press any key" prompt
+        time.sleep(0.4)
+        seen += s.read(65536)
+        if seen.rstrip().endswith(b">>>"):
+            return True
+    return False
+
+
+def repl_line(s, line, timeout=3.0):
+    """Send one REPL line and wait for the next >>> prompt."""
+    s.reset_input_buffer()
+    s.write(line + b"\r\n")
+    seen = b""
+    end = time.time() + timeout
+    while time.time() < end:
+        seen += s.read(4096)
+        if seen.rstrip().endswith(b">>>"):
+            return seen
+    return seen
+
+
+def reset_board(port, show_drive):
+    """Hard-reset a running board over serial. With show_drive, boot.py leaves
+    CIRCUITPY visible for that one boot (see src/boot.py). Returns the serial
+    port once CircuitPython is back."""
+    try:
+        s = serial.Serial(port, 115200, timeout=0.2, write_timeout=2)
+        enter_repl(s)
+        # One line at a time, waiting for the prompt: lines sent back to back
+        # get dropped (the nvm write stalls the board while it erases flash).
+        repl_line(s, b"import microcontroller")
+        if show_drive:
+            repl_line(s, b"microcontroller.nvm[0] = 0x5A")
+        s.write(b"microcontroller.reset()\r\n")
+        time.sleep(0.5)
+        s.close()
+    except (serial.SerialException, OSError):
+        pass                                  # port vanishing mid-write is expected
+    try:
+        wait_for(lambda: not cp_port(), 5, "board to reset")
+    except TimeoutError:
+        pass                                  # reset was quick enough to miss
+    return wait_for(cp_port, 30, "CircuitPython serial port")
+
+
+def show_drive(port):
+    """Reboot so CIRCUITPY is visible for one boot; returns its path."""
+    drive = find_drive("CIRCUITPY")
+    if drive:
+        return drive
+    print("  rebooting the board with its CIRCUITPY drive shown...")
+    reset_board(port, show_drive=True)
+    return wait_for(lambda: find_drive("CIRCUITPY"), 30, "CIRCUITPY drive")
+
+
 def reboot_to_bootloader(port):
     """Ask a running CircuitPython (or MicroPython) board to enter the UF2 bootloader."""
     print("  board is running firmware on %s, rebooting it into the bootloader..." % port)
     try:
         s = serial.Serial(port, 115200, timeout=0.2, write_timeout=2)
-        seen = b""
-        for _ in range(20):                    # stop code.py and reach the >>> prompt
-            s.write(b"\x03")
-            time.sleep(0.3)
-            s.write(b"\r\n")                   # leaves the "press any key" prompt
-            time.sleep(0.4)
-            seen += s.read(65536)
-            if seen.rstrip().endswith(b">>>"):
-                break
+        enter_repl(s)
         s.write(b"import microcontroller\r\n")
         s.write(b"microcontroller.on_next_reset(getattr(microcontroller.RunMode, 'UF2', "
                 b"microcontroller.RunMode.BOOTLOADER))\r\n")
@@ -126,7 +182,12 @@ def run_and_capture(port, seconds=8.0):
         s.close()                              # no Ctrl+C: leave the keyboard running
     except serial.SerialException as e:
         out += ("\n[serial error: %s - unplug and replug the board]" % e).encode()
-    return out.decode("utf-8", "replace")
+    out = out.decode("utf-8", "replace")
+    # Ctrl+C interrupts the code.py that was already running and prints a
+    # KeyboardInterrupt traceback. Only the fresh run after the reload counts.
+    if "soft reboot" in out:
+        out = out[out.rindex("soft reboot"):]
+    return out
 
 
 # ---------------------------------------------------------------- flashing
@@ -162,7 +223,9 @@ def flash_one(uf2_path, manifest):
         return True
 
     ok = True
-    drive = wait_for(lambda: find_drive("CIRCUITPY"), 30, "CIRCUITPY drive")
+    # boot.py hides CIRCUITPY, so reboot once with it shown to check the files.
+    drive = show_drive(port)
+    port = wait_for(cp_port, 30, "CircuitPython serial port")
     bad = []
     for rel, want in manifest["files"].items():
         p = os.path.join(drive, *rel.split("/"))
@@ -177,6 +240,15 @@ def flash_one(uf2_path, manifest):
         print("  FAIL: %d file(s) differ on CIRCUITPY: %s" % (len(bad), ", ".join(bad[:5])))
     else:
         print("  files OK (%d checked on %s)" % (len(manifest["files"]), drive))
+
+    # Reboot normally: the drive must be gone, the keyboard left running.
+    port = reset_board(port, show_drive=False)
+    time.sleep(2)
+    if find_drive("CIRCUITPY"):
+        ok = False
+        print("  FAIL: CIRCUITPY is still showing after a normal boot (boot.py not hiding it)")
+    else:
+        print("  CIRCUITPY hidden on normal boot")
 
     out = run_and_capture(port)
     expect = "macropad-v2 variant=%s build=%s" % (manifest["variant"], manifest["build"])
@@ -203,7 +275,10 @@ def pull(variant):
     """Copy files edited on CIRCUITPY back into variants/<variant>/."""
     drive = find_drive("CIRCUITPY")
     if not drive:
-        sys.exit("No CIRCUITPY drive found. Plug the board in (running this firmware).")
+        port = cp_port()
+        if not port:
+            sys.exit("No board found. Plug the board in (running this firmware).")
+        drive = show_drive(port)
     if variant is None:
         info = {}
         try:
@@ -251,6 +326,13 @@ def pull(variant):
 
 
 def main():
+    # Board output contains characters (the CircuitPython title emoji) that a
+    # Windows console code page can't print.
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(errors="replace")
+        except AttributeError:
+            pass
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("target", nargs="?", default=None,
                     help="variant name or .uf2 path (default: default; with --pull: the board's variant)")
