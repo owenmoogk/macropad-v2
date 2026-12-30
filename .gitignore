@@ -1,2 +1,4 @@
 production
 *.lck
+.3mf
+.stl
